@@ -28,7 +28,8 @@ jobs:
 
       - name: Recreate Android Project Scaffold
         run: |
-          flutter create --platforms=android --org com.quizlet.offline .
+          rm -rf android
+          flutter create --project-name quizlet_offline --platforms=android --org com.quizlet.offline .
 
       - name: Install dependencies
         run: flutter pub get
