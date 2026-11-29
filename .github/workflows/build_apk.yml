@@ -30,7 +30,6 @@ jobs:
         run: |
           rm -rf android
           flutter create --project-name quizlet_offline --platforms=android --org com.quizlet.offline .
-          # Ensure minSdk is at least 21 for modern plugins
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/g' android/app/build.gradle || true
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/g' android/app/build.gradle || true
           sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 34/g' android/app/build.gradle || true
@@ -43,9 +42,23 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Analyze Dart Code
+        run: flutter analyze
+
       - name: Build Release APK
         run: |
-          flutter build apk --release --no-tree-shake-icons
+          flutter build apk --release --no-tree-shake-icons --verbose > build.log 2>&1 || {
+            echo "=== BUILD ERROR DETECTED ==="
+            grep -E -C 5 "FAILURE|Execution failed|error:|Exception" build.log | tail -n 60 || tail -n 60 build.log
+            exit 1
+          }
+
+      - name: Upload Build Log if Failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-failure-log
+          path: build.log
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
