@@ -41,6 +41,7 @@ android {
     }
 
     defaultConfig {
+        multiDexEnabled = true
         applicationId "com.quizlet.offline"
         minSdkVersion 21
         targetSdkVersion 34
