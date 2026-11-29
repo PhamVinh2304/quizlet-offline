@@ -26,11 +26,15 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Recreate Android Project Scaffold
+        run: |
+          flutter create --platforms=android --org com.quizlet.offline .
+
       - name: Install dependencies
         run: flutter pub get
 
       - name: Build Release APK
-        run: flutter build apk --release
+        run: flutter build apk --release --no-tree-shake-icons
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
