@@ -9,15 +9,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: quizlet_offline
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-        with:
-          path: quizlet_offline
 
       - name: Setup Java JDK
         uses: actions/setup-java@v4
@@ -28,31 +22,84 @@ jobs:
       - name: Setup Flutter SDK
         uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          flutter-version: '3.24.0'
           cache: true
 
-      - name: Recreate Clean Android Scaffold
+      - name: Setup Android Project Scaffold
         run: |
           rm -rf android
-          flutter create --platforms=android --org com.quizlet.offline .
-          find android -type f \( -name "build.gradle" -o -name "build.gradle.kts" \) -exec sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/g' {} +
-          find android -type f \( -name "build.gradle" -o -name "build.gradle.kts" \) -exec sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/g' {} +
-          find android -type f \( -name "build.gradle" -o -name "build.gradle.kts" \) -exec sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 34/g' {} +
-          find android -type f \( -name "build.gradle" -o -name "build.gradle.kts" \) -exec sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 34/g' {} +
+          flutter create --template=app --platforms=android --org com.quizlet.offline scaffold_temp
+          cp -r scaffold_temp/android .
+          rm -rf scaffold_temp
+
+      - name: Configure Android SDK and Permissions
+        run: |
+          python3 -c "
+          import os, glob, re
+
+          # 1. Patch build.gradle / build.gradle.kts
+          for fpath in glob.glob('android/app/build.gradle*'):
+              print(f'Configuring {fpath}...')
+              with open(fpath, 'r', encoding='utf-8') as f:
+                  c = f.read()
+              c = re.sub(r'minSdk\s*=\s*flutter\.minSdkVersion', 'minSdk = 21', c)
+              c = re.sub(r'minSdkVersion\s+flutter\.minSdkVersion', 'minSdkVersion 21', c)
+              c = re.sub(r'compileSdk\s*=\s*flutter\.compileSdkVersion', 'compileSdk = 34', c)
+              c = re.sub(r'compileSdkVersion\s+flutter\.compileSdkVersion', 'compileSdkVersion 34', c)
+              if 'multiDexEnabled' not in c:
+                  c = re.sub(r'(defaultConfig\s*\{)', r'\1\n        multiDexEnabled = true', c)
+              with open(fpath, 'w', encoding='utf-8') as f:
+                  f.write(c)
+              print(f'Successfully updated {fpath}')
+
+          # 2. Patch AndroidManifest.xml for TTS and App Label
+          manifest_path = 'android/app/src/main/AndroidManifest.xml'
+          if os.path.exists(manifest_path):
+              print(f'Configuring {manifest_path}...')
+              with open(manifest_path, 'r', encoding='utf-8') as f:
+                  m = f.read()
+              m = re.sub(r'android:label=\"[^\"]*\"', 'android:label=\"Quizlet Offline\"', m)
+              if 'android.intent.action.TTS_SERVICE' not in m:
+                  tts_queries = '''    <queries>
+        <intent>
+            <action android:name=\"android.intent.action.TTS_SERVICE\" />
+        </intent>
+    </queries>\n'''
+                  m = m.replace('    <application', tts_queries + '    <application')
+              with open(manifest_path, 'w', encoding='utf-8') as f:
+                  f.write(m)
+              print(f'Successfully updated {manifest_path}')
+          "
 
       - name: Accept Android Licenses
         run: |
           yes | flutter doctor --android-licenses || true
 
       - name: Install dependencies
-        run: flutter pub get
+        run: |
+          flutter pub get
 
       - name: Build Release APK
         run: |
-          flutter build apk --release --no-tree-shake-icons
+          flutter build apk --release --no-tree-shake-icons > build.log 2>&1 || {
+            echo "## ❌ Build APK Failed" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            tail -n 120 build.log >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            cat build.log | tail -n 120
+            exit 1
+          }
+          echo "## ✅ Build APK Succeeded!" >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload Build Log if Failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-failure-log
+          path: build.log
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: quizlet_offline/build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-release.apk
