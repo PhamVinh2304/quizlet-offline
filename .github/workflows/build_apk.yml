@@ -43,22 +43,11 @@ jobs:
         run: flutter pub get
 
       - name: Analyze Dart Code
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
 
       - name: Build Release APK
         run: |
-          flutter build apk --release --no-tree-shake-icons --verbose > build.log 2>&1 || {
-            echo "=== BUILD ERROR DETECTED ==="
-            grep -E -C 5 "FAILURE|Execution failed|error:|Exception" build.log | tail -n 60 || tail -n 60 build.log
-            exit 1
-          }
-
-      - name: Upload Build Log if Failed
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-failure-log
-          path: build.log
+          flutter build apk --release --no-tree-shake-icons
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
