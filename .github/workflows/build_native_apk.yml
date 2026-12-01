@@ -1,0 +1,59 @@
+name: Build Native Kotlin Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'QuizletOfflineNative/**'
+      - '.github/workflows/build_native_apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-native:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: QuizletOfflineNative
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build Native Release APK
+        run: |
+          gradle :app:assembleRelease --stacktrace > build_native.log 2>&1 || {
+            tail -n 120 build_native.log
+            python3 ../.github/scripts/print_errors.py build_native.log
+            exit 1
+          }
+
+      - name: Upload Native APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: quizlet-offline-native-apk
+          path: QuizletOfflineNative/app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish Direct Native APK Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk Quizlet-Offline-Native.apk
+          gh release delete v2.0.0-native --cleanup-tag --yes 2>/dev/null || true
+          gh release create v2.0.0-native Quizlet-Offline-Native.apk \
+            --title "Quizlet-Offline Native Kotlin v2.0.0" \
+            --notes "Bản Android Native (Kotlin + Jetpack Compose) gồm đủ 10 chế độ học, 5 kỹ năng nâng cao, ML Kit OCR, Glance Widget và Firebase Multiplayer Arena."

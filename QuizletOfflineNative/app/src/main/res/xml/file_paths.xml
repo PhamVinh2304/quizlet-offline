@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="ocr_images" path="ocr/" />
+    <external-cache-path name="external_ocr_images" path="ocr/" />
+</paths>

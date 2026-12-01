@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Quizlet-Offline</string>
+    <string name="widget_name">Quizlet-Offline Daily Word</string>
+    <string name="widget_description">Hiển thị từ vựng cần ôn mỗi ngày cùng phiên âm IPA ngay trên màn hình chính.</string>
+</resources>
