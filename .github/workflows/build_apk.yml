@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -72,3 +75,13 @@ jobs:
         with:
           name: app-release
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish Direct APK Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk Quizlet-Offline.apk
+          gh release delete v1.0.0 --cleanup-tag --yes 2>/dev/null || true
+          gh release create v1.0.0 Quizlet-Offline.apk \
+            --title "Quizlet Offline v1.0.0" \
+            --notes "File cài đặt Android APK trực tiếp của ứng dụng Quizlet Offline."
