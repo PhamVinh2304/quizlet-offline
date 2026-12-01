@@ -78,8 +78,8 @@ dependencies {
     // Compose Navigation
     implementation("androidx.navigation:navigation-compose:2.8.8")
 
-    // Room Local SQLite Database (with KSP)
-    val roomVersion = "2.6.1"
+    // Room Local SQLite Database (with KSP — 2.7.1 matches Kotlin 2.1.10)
+    val roomVersion = "2.7.1"
     implementation("androidx.room:room-runtime:$roomVersion")
     implementation("androidx.room:room-ktx:$roomVersion")
     ksp("androidx.room:room-compiler:$roomVersion")

@@ -58,7 +58,7 @@ abstract class QuizletDatabase : RoomDatabase() {
                 QuizletDatabase::class.java,
                 DATABASE_NAME
             )
-                .fallbackToDestructiveMigration()
+                .fallbackToDestructiveMigration(dropAllTables = true)
                 .addCallback(callback)
                 .build()
 
